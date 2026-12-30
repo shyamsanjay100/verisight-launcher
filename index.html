@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>VeriSight AI | Initializing</title>
+
+    <meta name="theme-color" content="#080b14">
+    <meta name="description" content="VeriSight AI - Intelligent Deepfake Detection System">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="launcher">
+
+        <div class="background-glow glow-one"></div>
+        <div class="background-glow glow-two"></div>
+
+        <section class="loader-content">
+
+            <div class="brand">
+                <div class="brand-icon">V</div>
+
+                <div class="brand-name">
+                    VeriSight<span> AI</span>
+                </div>
+            </div>
+
+            <div class="scanner-container">
+
+                <div class="scanner-ring ring-one"></div>
+                <div class="scanner-ring ring-two"></div>
+                <div class="scanner-ring ring-three"></div>
+
+                <div class="scanner-core">
+                    <div class="face-outline">
+                        <div class="face-eye eye-left"></div>
+                        <div class="face-eye eye-right"></div>
+                        <div class="face-mouth"></div>
+                    </div>
+
+                    <div class="scan-line"></div>
+                </div>
+
+                <div class="scanner-dot dot-one"></div>
+                <div class="scanner-dot dot-two"></div>
+                <div class="scanner-dot dot-three"></div>
+
+            </div>
+
+            <div class="heading">
+                <p class="eyebrow">AI-POWERED AUTHENTICITY DETECTION</p>
+
+                <h1>
+                    Detect the Fake.<br>
+                    <span>Trust the Real.</span>
+                </h1>
+
+                <p class="description">
+                    Preparing your intelligent deepfake detection experience.
+                </p>
+            </div>
+
+            <div class="connection-card">
+
+                <div class="connection-header">
+                    <span class="connection-label">SYSTEM INITIALIZATION</span>
+
+                    <span class="connection-indicator" id="connectionIndicator">
+                        <span class="indicator-dot"></span>
+                        <span id="connectionState">CONNECTING</span>
+                    </span>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <p class="status-message" id="statusMessage">
+                    Waking up secure detection server...
+                </p>
+
+                <p class="status-detail" id="statusDetail">
+                    This may take a few moments.
+                </p>
+
+            </div>
+
+            <div class="security-note">
+                <span class="security-icon">✦</span>
+                Secure AI-powered video analysis
+            </div>
+
+            <div class="retry-container" id="retryContainer" hidden>
+
+                <p>
+                    The detection server is taking longer than expected.
+                </p>
+
+                <button id="retryButton">
+                    Retry Connection
+                </button>
+
+            </div>
+
+            <footer>
+                © 2026 VeriSight AI. Built for digital authenticity.
+            </footer>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
