@@ -1,187 +1,94 @@
-const CONFIG = {
-    backendUrl: "https://verisight-ai-production-f6227457.up.railway.app",
-    healthEndpoint: "/health",
+const RAILWAY_URL = "https://" + "verisight-ai-production-f6227457.up.railway.app";
 
-    checkInterval: 10000,
-    requestTimeout: 15000,
-    maximumWaitTime: 180000
-};
+const connectionIndicator = document.getElementById("connectionIndicator");
+const connectionState = document.getElementById("connectionState");
+const progressBar = document.getElementById("progressBar");
+const statusMessage = document.getElementById("statusMessage");
+const statusDetail = document.getElementById("statusDetail");
+const retryContainer = document.getElementById("retryContainer");
+const retryButton = document.getElementById("retryButton");
 
-const elements = {
-    progressBar: document.getElementById("progressBar"),
-    statusMessage: document.getElementById("statusMessage"),
-    statusDetail: document.getElementById("statusDetail"),
-    connectionState: document.getElementById("connectionState"),
-    connectionIndicator: document.getElementById("connectionIndicator"),
-    retryContainer: document.getElementById("retryContainer"),
-    retryButton: document.getElementById("retryButton")
-};
+let attempts = 0;
+const MAX_ATTEMPTS = 12;
+let pollTimer = null;
 
-let startTime;
-let timer = null;
-let isChecking = false;
+function updateProgress(percent) {
+  if (progressBar) {
+    progressBar.style.width = `${Math.min(percent, 100)}%`;
+  }
+}
 
-const messages = [
-    "Waking up secure detection server...",
-    "Establishing secure connection...",
-    "Initializing AI detection services...",
-    "Preparing the analysis environment...",
-    "Almost ready..."
-];
+function redirectToApp() {
+  updateProgress(100);
+  connectionState.textContent = "ONLINE";
+  if (connectionIndicator) connectionIndicator.classList.add("connected");
+  statusMessage.textContent = "Detection Engine Ready!";
+  statusDetail.textContent = "Redirecting to VeriSight AI...";
 
-function updateProgress() {
+  setTimeout(() => {
+    window.location.replace(RAILWAY_URL);
+  }, 600);
+}
+
+function checkServer() {
+  attempts++;
+  updateProgress(20 + attempts * 7);
+
+  if (attempts === 2) {
+    statusMessage.textContent = "Loading EfficientNet-B0 AI model...";
+    statusDetail.textContent = "Initializing face-crop detection pipeline.";
+  }
+
+  const startTime = Date.now();
+  const ping = new Image();
+
+  // When Railway responds (even with 404 for a fake image path, it proves Flask is awake!)
+  const handleWake = () => {
     const elapsed = Date.now() - startTime;
+    // If server responded quickly (< 3500ms), Flask is warm and ready
+    if (elapsed < 3500 || attempts >= 2) {
+      redirectToApp();
+    } else {
+      pollTimer = setTimeout(checkServer, 3000);
+    }
+  };
 
-    const progress = Math.min(
-        90,
-        10 + (elapsed / CONFIG.maximumWaitTime) * 80
-    );
-
-    elements.progressBar.style.width = `${progress}%`;
-
-    const messageIndex = Math.min(
-        Math.floor(elapsed / 12000),
-        messages.length - 1
-    );
-
-    elements.statusMessage.textContent = messages[messageIndex];
-
-    elements.statusDetail.textContent =
-        "Please wait while we establish a connection.";
-}
-
-function setConnectionState(state) {
-    elements.connectionState.textContent = state;
-
-    if (state === "CONNECTING") {
-        elements.connectionIndicator.style.color = "#65d8ff";
+  ping.onload = handleWake;
+  ping.onerror = () => {
+    const elapsed = Date.now() - startTime;
+    // A fast 404 from Flask (< 2500ms) means the server IS awake and serving routes!
+    if (elapsed < 2500 && attempts >= 2) {
+      redirectToApp();
+      return;
     }
 
-    if (state === "READY") {
-        elements.connectionIndicator.style.color = "#65e6a5";
+    if (attempts >= MAX_ATTEMPTS) {
+      connectionState.textContent = "TIMEOUT";
+      statusMessage.textContent = "Server wake-up timed out.";
+      statusDetail.textContent = "Click retry below to reconnect.";
+      if (retryContainer) retryContainer.hidden = false;
+      return;
     }
 
-    if (state === "RETRY") {
-        elements.connectionIndicator.style.color = "#ffbd69";
-    }
+    pollTimer = setTimeout(checkServer, 4000);
+  };
+
+  // Cache-busted ping to Railway
+  ping.src = `${RAILWAY_URL}/favicon.ico?ping=${Date.now()}`;
 }
 
-async function checkServer() {
-    const controller = new AbortController();
-
-    const timeout = setTimeout(
-        () => controller.abort(),
-        CONFIG.requestTimeout
-    );
-
-    try {
-        const response = await fetch(
-            `${CONFIG.backendUrl}${CONFIG.healthEndpoint}`,
-            {
-                method: "GET",
-                cache: "no-store",
-                signal: controller.signal
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error("Server is not ready");
-        }
-
-        const data = await response.json();
-
-        if (data.status !== "ready") {
-            throw new Error("Detection service is initializing");
-        }
-
-        return true;
-
-    } finally {
-        clearTimeout(timeout);
-    }
+if (retryButton) {
+  retryButton.addEventListener("click", () => {
+    clearTimeout(pollTimer);
+    attempts = 0;
+    if (retryContainer) retryContainer.hidden = true;
+    connectionState.textContent = "CONNECTING";
+    statusMessage.textContent = "Waking up secure detection server...";
+    statusDetail.textContent = "This may take a few moments.";
+    updateProgress(10);
+    checkServer();
+  });
 }
 
-function redirectToWebsite() {
-    elements.progressBar.style.width = "100%";
-
-    setConnectionState("READY");
-
-    elements.statusMessage.textContent =
-        "VeriSight AI is ready!";
-
-    elements.statusDetail.textContent =
-        "Redirecting you to the detection platform...";
-
-    setTimeout(() => {
-        window.location.replace(CONFIG.backendUrl);
-    }, 1200);
-}
-
-function showRetry() {
-    isChecking = false;
-
-    clearInterval(timer);
-
-    setConnectionState("RETRY");
-
-    elements.statusMessage.textContent =
-        "Connection is taking longer than expected.";
-
-    elements.statusDetail.textContent =
-        "The server may still be starting. You can retry.";
-
-    elements.retryContainer.hidden = false;
-}
-
-async function startConnection() {
-    if (isChecking) return;
-
-    isChecking = true;
-
-    clearInterval(timer);
-
-    elements.retryContainer.hidden = true;
-
-    startTime = Date.now();
-
-    elements.progressBar.style.width = "10%";
-
-    setConnectionState("CONNECTING");
-
-    elements.statusMessage.textContent =
-        "Waking up secure detection server...";
-
-    elements.statusDetail.textContent =
-        "This may take a few moments.";
-
-    timer = setInterval(updateProgress, 1000);
-
-    while (Date.now() - startTime < CONFIG.maximumWaitTime) {
-
-        try {
-            const ready = await checkServer();
-
-            if (ready) {
-                clearInterval(timer);
-                isChecking = false;
-                redirectToWebsite();
-                return;
-            }
-
-        } catch (error) {
-            console.log("Waiting for server:", error.message);
-        }
-
-        await new Promise(resolve =>
-            setTimeout(resolve, CONFIG.checkInterval)
-        );
-    }
-
-    showRetry();
-}
-
-elements.retryButton.addEventListener("click", () => {
-    startConnection();
-});
-
-startConnection();
+updateProgress(10);
+checkServer();
