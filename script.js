@@ -2,7 +2,7 @@ const CONFIG = {
     backendUrl: "https://verisight-ai-production-f6227457.up.railway.app",
     healthEndpoint: "/health",
 
-    checkInterval: 4000,
+    checkInterval: 10000,
     requestTimeout: 15000,
     maximumWaitTime: 180000
 };
